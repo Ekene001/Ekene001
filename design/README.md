@@ -14,11 +14,13 @@ Run the stats locally with `GH_TOKEN=$(gh auth token) npm run stats`.
 
 ## The system
 
-The profile reads as a set of engineering drawing sheets: a header strip with a sheet number,
-a 24px drafting grid, and registration marks in the corners. Instrument Serif for names and
-headlines, Geist for reading text, Geist Mono for annotations.
+The profile is drawn as a design-tool canvas, because the work is turning designs into interfaces.
 
-The layout follows [github.com/0xdevcollins](https://github.com/0xdevcollins). The code here was written for this repo.
+- **Hero.** The whole editor: toolbar, layers panel listing every section, the selected frame with the name, and an inspector with role, discipline and location.
+- **Work.** A screenshot of the live site as a selected frame with its size badge, a comment pin and a cursor, beside an inspect panel with what I build there.
+- **Open source.** Component cards with a dashed outline. Each links to the merged pull request.
+- **Stack.** A variables table. "Used in" is computed from each project.
+- **Activity.** One selected frame with numbers, a weekly chart and the latest public merges.
 
 ## Rules
 
@@ -29,4 +31,4 @@ The layout follows [github.com/0xdevcollins](https://github.com/0xdevcollins). T
 
 ## Fonts
 
-Instrument Serif, Geist and Geist Mono, all under the SIL Open Font License, from Fontsource.
+Bricolage Grotesque, Inter and Geist Mono, all under the SIL Open Font License, from Fontsource.

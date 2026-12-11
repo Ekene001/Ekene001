@@ -4,8 +4,8 @@
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { person, themes, sheets } from '../profile.config.mjs';
-import { text, label, fit, width, glyphDefs, resetGlyphs } from './lib/svg.mjs';
+import { person, themes } from '../profile.config.mjs';
+import { text, fit, width, glyphDefs, resetGlyphs } from './lib/svg.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const login = process.env.GH_USER || person.login;
@@ -76,93 +76,96 @@ if (langs.length > 4) {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const day = (s) => `${MONTHS[Number(s.slice(5, 7)) - 1]} ${s.slice(8, 10)}`;
-const pad = (n) => String(n).padStart(2, '0');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 // ---- draw ----
-function draw(t, mode) {
+// A canvas with one selected frame named "Activity".
+function draw(t) {
   resetGlyphs();
-  const W = 960, H = 532, L = 41, R = W - 41;
-  const accent = mode === 'dark' ? '#2fe0a6' : '#0b8f63';
-  const shades = [accent, t.text, t.muted, t.faint];
+  const W = 960, H = 540;
+  const FX = 36, FY = 58, FW = W - 72, FH = 436;          // the frame
+  const L = FX + 28, R = FX + FW - 28;
   const o = [];
 
-  o.push(`<defs>__GLYPHS__<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0V24M0 24H24" stroke="${t.grid}" fill="none"/></pattern></defs>`);
-  o.push(`<rect width="${W}" height="${H}" fill="${t.bg}"/><rect width="${W}" height="${H}" fill="url(#grid)"/>`);
-  o.push(`<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" fill="none" stroke="${t.line}"/>`);
-  // header strip
-  o.push(`<rect x="1" y="1" width="${W - 2}" height="47" fill="${t.bg}"/><path d="M0 48.5H${W}" stroke="${t.line}"/>`);
-  o.push(`<rect x="${L}" y="20" width="8" height="8" fill="${t.text}"/>`);
-  o.push(label('Activity', L + 18, 28, t.muted));
-  o.push(label(`Sheet ${pad(sheets.stats)} / ${pad(sheets.total)}`, R, 28, t.muted, { anchor: 'end' }));
-  // registration marks
-  for (const [x, y] of [[19, 19], [W - 19, 19], [19, H - 19], [W - 19, H - 19]])
-    o.push(`<path d="M${x - 5.5} ${y}h11M${x} ${y - 5.5}v11" stroke="${t.faint}"/>`);
+  o.push(`<defs>__GLYPHS__<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="${t.dot}"/></pattern><clipPath id="round"><rect width="${W}" height="${H}" rx="14"/></clipPath></defs>`);
+  o.push(`<g clip-path="url(#round)"><rect width="${W}" height="${H}" fill="${t.canvas}"/><rect width="${W}" height="${H}" fill="url(#dots)"/></g>`);
+  o.push(`<rect x=".5" y=".5" width="${W - 1}" height="${H - 1}" rx="14" fill="none" stroke="${t.line}"/>`);
+
+  // frame, label, selection outline, handles, size badge
+  o.push(text('medium', 'Activity', FX, FY - 9, 11, t.selectText));
+  o.push(`<rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="${t.frame}"/>`);
 
   // headline
-  const h1 = 'Last twelve ';
-  o.push(text('serif', h1, L, 118, 56, t.text));
-  o.push(text('italic', 'months', L + width('serif', h1, 56), 118, 56, t.text));
+  o.push(text('display', 'Last twelve months', L, FY + 58, 36, t.text, { tracking: -0.03 }));
+  o.push(text('sans', `github.com/${login}`, R, FY + 54, 12, t.faint, { anchor: 'end' }));
 
-  // four numbers
+  // four numbers, each in its own tile
   const cells = [
     ['Contributions', String(cal.totalContributions)],
     ['Merged pull requests', String(data.year.issueCount)],
     ['Public repos shipped to', String(repos)],
     ['Active weeks', `${activeWeeks} of ${weeks.length}`],
   ];
-  const cw = (R - L) / 4;
-  o.push(`<path d="M${L} 150.5H${R}M${L} 236.5H${R}" stroke="${t.line}"/>`);
+  const gap = 10, cw = (R - L - gap * 3) / 4, cy = FY + 82;
   cells.forEach(([k, v], i) => {
-    const x = L + i * cw;
-    if (i) o.push(`<path d="M${x - 0.5} 150V236" stroke="${t.line}"/>`);
-    o.push(label(k, x + (i ? 20 : 0), 177, t.muted, { size: 10 }));
-    o.push(text('serif', v, x + (i ? 20 : 0), 220, 38, t.text));
+    const x = L + i * (cw + gap);
+    o.push(`<rect x="${x.toFixed(1)}" y="${cy}" width="${cw.toFixed(1)}" height="78" rx="9" fill="${t.panel}" stroke="${t.line}"/>`);
+    o.push(text('medium', k, x + 14, cy + 25, 11, t.muted));
+    o.push(text('display', v, x + 14, cy + 60, 28, t.text, { tracking: -0.02 }));
   });
 
   // left column: latest merged pull requests
-  const colW = 470;
-  o.push(label('Latest merged, public repos', L, 274, t.muted, { size: 10 }));
-  o.push(`<path d="M${L} 288.5H${L + colW}" stroke="${t.lineStrong}"/>`);
-  if (!merged.length) o.push(text('sans', 'No public pull requests merged yet.', L, 316, 14, t.muted));
+  const colW = 440, ty = cy + 112;
+  o.push(text('medium', 'Latest merged, public repos', L, ty, 11, t.faint));
+  if (!merged.length) o.push(text('sans', 'No public pull requests merged yet.', L, ty + 30, 13, t.muted));
   merged.forEach((pr, i) => {
-    const y = 289 + i * 40;
-    o.push(`<path d="M${L} ${y + 40.5}H${L + colW}" stroke="${t.line}"/>`);
-    o.push(label(day(pr.mergedAt), L, y + 25, t.faint, { size: 10 }));
-    const repo = fit('mono', pr.repository.nameWithOwner, 10, colW - 70);
-    o.push(text('mono', repo, L + 70, y + 16, 10, accent, { tracking: 0.04 }));
-    o.push(text('medium', fit('medium', pr.title, 13.5, colW - 70), L + 70, y + 33, 13.5, t.text));
+    const y = ty + 12 + i * 41;
+    o.push(`<path d="M${L} ${y + 0.5}H${L + colW}" stroke="${t.line}"/>`);
+    o.push(`<circle cx="${L + 5}" cy="${y + 21}" r="4" fill="${t.comp}"/>`);
+    o.push(text('semibold', fit('semibold', pr.title, 12.5, colW - 80), L + 20, y + 18, 12.5, t.text));
+    o.push(text('sans', fit('sans', pr.repository.nameWithOwner, 11.5, colW - 80), L + 20, y + 34, 11.5, t.muted));
+    o.push(text('sans', day(pr.mergedAt), L + colW, y + 25, 11.5, t.faint, { anchor: 'end' }));
   });
 
   // right column: weekly chart
-  const X = 560, CW = R - X, base = 398, top = 292;
-  o.push(label('Weekly contributions', X, 274, t.muted, { size: 10 }));
-  o.push(label(`Peak ${Math.max(...weeks)}`, R, 274, t.faint, { size: 10, anchor: 'end' }));
+  const X = L + colW + 44, CW = R - X, top = ty + 14, base = ty + 116;
+  o.push(text('medium', 'Weekly contributions', X, ty, 11, t.faint));
+  o.push(text('sans', `Peak ${Math.max(...weeks)}`, R, ty, 11, t.faint, { anchor: 'end' }));
   const max = Math.max(1, ...weeks), step = CW / weeks.length, bw = Math.max(2, step - 2);
-  o.push(`<path d="M${X} ${base + 0.5}H${R}" stroke="${t.lineStrong}"/>`);
+  o.push(`<path d="M${X} ${base + 0.5}H${R}" stroke="${t.line}"/>`);
   weeks.forEach((v, i) => {
     const h = v ? Math.max(2, (v / max) * (base - top)) : 0;
-    if (h) o.push(`<rect x="${(X + i * step).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${v === max ? accent : t.muted}"/>`);
+    if (h) o.push(`<rect x="${(X + i * step).toFixed(1)}" y="${(base - h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="1" fill="${v === max ? t.comp : t.select}"/>`);
   });
-  o.push(label(`${MONTHS[yearAgo.getMonth()]} ${yearAgo.getFullYear()}`, X, base + 18, t.faint, { size: 9 }));
-  o.push(label(`${MONTHS[now.getMonth()]} ${now.getFullYear()}`, R, base + 18, t.faint, { size: 9, anchor: 'end' }));
+  o.push(text('sans', `${MONTHS[yearAgo.getMonth()]} ${yearAgo.getFullYear()}`, X, base + 17, 10.5, t.faint));
+  o.push(text('sans', `${MONTHS[now.getMonth()]} ${now.getFullYear()}`, R, base + 17, 10.5, t.faint, { anchor: 'end' }));
 
   // right column: language share
-  o.push(label('Languages, by merged pull request', X, 448, t.muted, { size: 10 }));
+  const ly = base + 50;
+  const shades = [t.select, t.comp, t.muted, t.faint];
+  o.push(text('medium', 'Languages, by merged pull request', X, ly, 11, t.faint));
   let bx = X;
   langs.forEach(([, v], i) => {
     const w = (v / langTotal) * CW;
-    o.push(`<rect x="${bx.toFixed(1)}" y="460" width="${Math.max(0, w - 2).toFixed(1)}" height="8" fill="${shades[i]}"/>`);
+    o.push(`<rect x="${bx.toFixed(1)}" y="${ly + 11}" width="${Math.max(0, w - 2).toFixed(1)}" height="8" rx="2" fill="${shades[i]}"/>`);
     bx += w;
   });
   let lx = X;
   langs.forEach(([name, v], i) => {
     const s = `${name} ${Math.round((v / langTotal) * 100)}%`;
-    o.push(`<rect x="${lx.toFixed(1)}" y="483" width="7" height="7" fill="${shades[i]}"/>`);
-    o.push(text('sans', s, lx + 12, 491, 12, t.muted));
-    lx += 12 + width('sans', s, 12) + 14;
+    o.push(`<circle cx="${(lx + 4).toFixed(1)}" cy="${ly + 37}" r="4" fill="${shades[i]}"/>`);
+    o.push(text('sans', s, lx + 13, ly + 41, 11.5, t.muted));
+    lx += 13 + width('sans', s, 11.5) + 13;
   });
-  if (!langs.length) o.push(text('sans', 'No data yet.', X, 480, 12.5, t.muted));
+  if (!langs.length) o.push(text('sans', 'No data yet.', X, ly + 30, 12, t.muted));
+
+  // selection outline on top of the frame content
+  o.push(`<rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" fill="none" stroke="${t.select}" stroke-width="1.5"/>`);
+  for (const [x, y] of [[FX, FY], [FX + FW, FY], [FX, FY + FH], [FX + FW, FY + FH]])
+    o.push(`<rect x="${x - 3.5}" y="${y - 3.5}" width="7" height="7" fill="#fff" stroke="${t.select}" stroke-width="1.5"/>`);
+  const badge = `${FW} × ${FH}`, bwid = width('medium', badge, 10.5) + 12;
+  o.push(`<rect x="${(W / 2 - bwid / 2).toFixed(1)}" y="${FY + FH + 8}" width="${bwid.toFixed(1)}" height="18" rx="3" fill="${t.select}"/>`);
+  o.push(text('medium', badge, W / 2, FY + FH + 21, 10.5, '#ffffff', { anchor: 'middle' }));
 
   const title = `GitHub activity for ${login}`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>${o.join('').replace('__GLYPHS__', glyphDefs())}</svg>\n`;
@@ -170,6 +173,6 @@ function draw(t, mode) {
 
 await mkdir(path.join(root, 'assets'), { recursive: true });
 for (const mode of ['dark', 'light']) {
-  await writeFile(path.join(root, 'assets', `stats-${mode}.svg`), draw(themes[mode], mode));
+  await writeFile(path.join(root, 'assets', `stats-${mode}.svg`), draw(themes[mode]));
 }
 console.log(`stats: ${cal.totalContributions} contributions, ${data.year.issueCount} merged PRs, ${merged.length} listed`);

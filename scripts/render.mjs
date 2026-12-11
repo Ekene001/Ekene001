@@ -34,7 +34,7 @@ for (const mode of ['dark', 'light']) {
     await page.goto(pathToFileURL(tmp).href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     const el = await page.$('#card');
-    await el.screenshot({ path: path.join(out, `${card.file}.webp`), type: 'webp', quality: 92 });
+    await el.screenshot({ path: path.join(out, `${card.file}.webp`), type: 'webp', quality: 92, omitBackground: true });
     console.log(mode, card.file);
   }
 }

@@ -16,15 +16,16 @@ export const person = {
   github: 'https://github.com/Ekene001',
 };
 
-// Theme tokens. Dark sits close to GitHub's own dark page so the sheets feel native there.
+// Theme tokens. The profile is drawn as a design-tool canvas: frames, a selection outline,
+// layers and cursors. `select` is the selection blue, `comp` the component purple.
 export const themes = {
   dark: {
-    bg: '#0c0e11', panel: '#111418', grid: '#161a20', line: '#232931', lineStrong: '#343c47',
-    text: '#eef0f2', muted: '#98a0aa', faint: '#5e6672',
+    canvas: '#1e1e1e', panel: '#2c2c2c', panel2: '#383838', frame: '#121212', line: '#444444', dot: '#2b2b2b',
+    text: '#f5f5f5', muted: '#b3b3b3', faint: '#7c7c7c', select: '#0d99ff', selectText: '#4db5ff', comp: '#b78bff',
   },
   light: {
-    bg: '#f6f5f1', panel: '#fbfaf8', grid: '#e8e6df', line: '#dcd9d0', lineStrong: '#c4c0b5',
-    text: '#15171a', muted: '#5b5f66', faint: '#96978f',
+    canvas: '#efefef', panel: '#ffffff', panel2: '#f5f5f5', frame: '#ffffff', line: '#dedede', dot: '#dcdcdc',
+    text: '#1a1a1a', muted: '#5c5c5c', faint: '#9a9a9a', select: '#0d99ff', selectText: '#007be5', comp: '#8a3ffc',
   },
 };
 
@@ -99,7 +100,7 @@ export const more = [
   },
 ];
 
-// Rendered as a bill of materials. "Used in" is worked out from `uses` above,
+// Rendered as a bill of materials. 'Used in' is worked out from `uses` above,
 // so keep part names spelled the same. Only list what you actually ship with.
 export const stack = [
   ['Interface', ['Next.js', 'React', 'TypeScript', 'Tailwind']],
@@ -112,14 +113,3 @@ export const stack = [
 export const contacts = [
   { id: 'github', label: 'GitHub', handle: '@Ekene001', url: 'https://github.com/Ekene001' },
 ];
-
-// Every section is drawn as a numbered sheet, in README order. Derived, not typed.
-const n = products.length;
-export const sheets = {
-  hero: 1,
-  ...Object.fromEntries(products.map((p, i) => [p.id, i + 2])),
-  more: n + 2,
-  stack: n + 3,
-  stats: n + 4,
-  total: n + 4,
-};

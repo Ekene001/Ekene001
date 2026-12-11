@@ -12,10 +12,10 @@ const load = (f) => {
 };
 
 export const fonts = {
-  serif: load('instrument-serif-latin-400-normal.woff'),
-  italic: load('instrument-serif-latin-400-italic.woff'),
-  sans: load('geist-latin-400-normal.woff'),
-  medium: load('geist-latin-500-normal.woff'),
+  display: load('bricolage-grotesque-latin-700-normal.woff'),
+  sans: load('inter-latin-400-normal.woff'),
+  medium: load('inter-latin-500-normal.woff'),
+  semibold: load('inter-latin-600-normal.woff'),
   mono: load('geist-mono-latin-500-normal.woff'),
 };
 
@@ -59,7 +59,3 @@ export function text(font, s, x, y, size, fill, { tracking = 0, anchor = "start"
   }
   return `<g fill="${fill}">${out}</g>`;
 }
-
-// Uppercase, tracked annotation in the mono face.
-export const label = (s, x, y, fill, opts = {}) =>
-  text('mono', String(s).toUpperCase(), x, y, opts.size || 11, fill, { tracking: 0.2, ...opts });
